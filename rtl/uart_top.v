@@ -1,5 +1,6 @@
 `include "uart_params.vh"
-// 合装顶层：节拍 + 发送 + 接收 + 奇偶 + 断流 + 四只空钩
+// 合装顶层：节拍 + 发送 + 接收 + 奇偶 + 断流 + 四只钩
+// 错窗收字口径由 uart_params.vh 的 SF_WIN_ZERO 宏统一注入。
 module uart_top (
     input  wire       clk,
     input  wire       rst_n,
@@ -23,7 +24,6 @@ module uart_top (
     wire tick;
     wire parity_bit;
     wire line_rx;
-    wire mid_p;
     wire [7:0] lane_a, lane_b;
 
     baud_gen u_baud (
@@ -42,10 +42,6 @@ module uart_top (
 
     assign line_rx = loopback ? line_out : ext_line_in;
 
-    mid_pulse u_mid (
-        .clk(clk), .rst_n(rst_n), .pulse_in(tx_start), .pulse_out(mid_p)
-    );
-
     uart_rx u_rx (
         .clk(clk), .rst_n(rst_n), .tick(tick), .line_in(line_rx),
         .use_parity(use_parity), .expect_odd(odd_mode),
@@ -62,6 +58,7 @@ module uart_top (
         .hold_count(hold_count)
     );
 
+    // 粘灯旁路钩：随错窗口径改变灯的记忆，与收字成列同源
     sticky_err u_sticky (
         .clk(clk), .rst_n(rst_n),
         .err_pulse(frame_err | parity_err), .clear(1'b0), .sticky(sticky)

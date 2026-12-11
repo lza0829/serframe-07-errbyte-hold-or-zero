@@ -16,6 +16,7 @@ const NAV = [
   ["/", "线册首页"],
   ["/txwave", "发沿线拍"],
   ["/rxbytes", "收字成列"],
+  ["/errwin", "错窗波形门"],
   ["/edges", "起止格位"],
   ["/parity", "奇偶裁定"],
   ["/baud", "节拍疏密"],
@@ -97,7 +98,7 @@ function useUi(path, method = "GET") {
   return { data, err, busy, load };
 }
 
-function Page({ title, path, method = "GET", runLabel }) {
+function Page({ title, path, method = "GET", runLabel, extra }) {
   const { data, err, busy, load } = useUi(path, method);
   return (
     <Panel
@@ -107,12 +108,63 @@ function Page({ title, path, method = "GET", runLabel }) {
       busy={busy}
       onRefresh={method === "GET" ? load : undefined}
       extra={
-        method === "POST" ? (
-          <button type="button" disabled={busy} onClick={load}>
-            {busy ? "执行中…" : runLabel || "执行"}
-          </button>
-        ) : null
+        <>
+          {extra}
+          {method === "POST" ? (
+            <button type="button" disabled={busy} onClick={load}>
+              {busy ? "执行中…" : runLabel || "执行"}
+            </button>
+          ) : null}
+        </>
       }
+    />
+  );
+}
+
+// 错窗口径翻转：切换后自动跑一次错窗门禁，再重新载入本页。
+function FlipPolicy({ onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const flip = async (mode) => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await api(`/api/rxwin/${mode}`, { method: "POST", body: "{}" });
+      setNote(r.summary || "已切换");
+      await api("/api/errwin", { method: "POST", body: "{}" });
+      onDone?.();
+    } catch (e) {
+      setNote(String(e.message || e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="flip">
+      <button type="button" disabled={busy} onClick={() => flip("hold")}>
+        粘末好字
+      </button>
+      <button type="button" disabled={busy} onClick={() => flip("zero")}>
+        对外驱零
+      </button>
+      {note && <span className="flip-note">{note}</span>}
+    </span>
+  );
+}
+
+function ErrwinPage() {
+  const { data, err, busy, load } = useUi("/api/errwin", "GET");
+  useEffect(() => {
+    load();
+  }, [load]);
+  return (
+    <Panel
+      title="错窗波形门"
+      data={data}
+      err={err}
+      busy={busy}
+      onRefresh={load}
+      extra={<FlipPolicy onDone={load} />}
     />
   );
 }
@@ -146,6 +198,10 @@ export default function App() {
           element={<Page title="发沿线拍" path="/api/txwave" method="POST" runLabel="跑发沿" />}
         />
         <Route path="/rxbytes" element={<Page title="收字成列" path="/api/rxbytes" />} />
+        <Route
+          path="/errwin"
+          element={<ErrwinPage />}
+        />
         <Route path="/edges" element={<Page title="起止格位" path="/api/edges" />} />
         <Route
           path="/parity"

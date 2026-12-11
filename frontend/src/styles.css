@@ -128,3 +128,6 @@ th { color: var(--pine-deep); font-weight: 700; }
   .topbrand { padding: 1.2rem 1rem 0.8rem; }
   main { padding: 1rem; }
 }
+
+.flip { display: inline-flex; gap: 0.4rem; align-items: center; }
+.flip-note { color: var(--muted); font-size: 0.85rem; }

@@ -20,3 +20,8 @@ batch_two_good
 batch_one_bad
 batch_bad_first
 batch_bad_last
+errwin_parity_bad
+errwin_stop_bad
+errwin_start_bad
+errwin_double_bad
+errwin_clean_ok

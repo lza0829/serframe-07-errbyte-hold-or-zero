@@ -1,0 +1,7 @@
+# 错窗收字夹具：编号 名称 数据 成因 说明
+# 成因：parity 奇偶错 · stop 止位错 · start 起位采样错 · double 连续两拍错 · clean 干净对照
+parity_bad   0xA5  parity   奇偶校验出错
+stop_bad     0x3C  stop     止位出错
+start_bad    0x00  start    起位采样出错
+double_bad   0x5A  double   连续两拍出错
+clean_ok     0xC3  clean    干净无错对照
